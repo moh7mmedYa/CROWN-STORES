@@ -1,0 +1,33 @@
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-crown">&#128081; <span>Crown</span> Stores</div>
+    <div class="brand-sub">Retail Management</div>
+  </div>
+  <div class="sidebar-section">Main</div>
+  <a href="/dashboard" class="nav-item <%= page==='dashboard'?'active':'' %>">&#128202; Dashboard</a>
+  <% if(user.role==='salesAgent'||user.role==='manager'){ %>
+  <a href="/sales" class="nav-item <%= page==='sales'?'active':'' %>">&#128717; Sales</a>
+  <% } %>
+  <a href="/notifications" class="nav-item <%= page==='notifications'?'active':'' %>">&#128276; Notifications</a>
+  <% if(user.role==='manager'||user.role==='director'){ %>
+  <div class="sidebar-section">Management</div>
+  <a href="/categories" class="nav-item <%= page==='categories'?'active':'' %>">&#128193; Categories</a>
+  <a href="/products" class="nav-item <%= page==='products'?'active':'' %>">&#128230; Products</a>
+  <a href="/barcodes" class="nav-item <%= page==='barcodes'?'active':'' %>">🔖 Barcodes</a>
+  <a href="/inventory" class="nav-item <%= page==='inventory'?'active':'' %>">&#127981; Inventory</a>
+  <div class="sidebar-section">Finance</div>
+  <a href="/cashier" class="nav-item <%= page==='cashier'?'active':'' %>">&#128179; Cashier</a>
+  <a href="/reports" class="nav-item <%= page==='reports'?'active':'' %>">&#128200; Reports</a>
+  <% } %>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="avatar"><%= user.name.charAt(0) %></div>
+      <div>
+        <div class="user-info-name"><%= user.name %></div>
+        <div class="user-info-role"><%= user.role %></div>
+      </div>
+    </div>
+    <a href="/change-password" class="nav-item <%= page==='change-password'?'active':'' %>">🔑 Change Password</a>
+    <a href="/logout" class="btn btn-ghost" style="width:100%;margin-top:8px;justify-content:center;display:flex">Logout</a>
+  </div>
+</aside>

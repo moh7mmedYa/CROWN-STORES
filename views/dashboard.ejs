@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Dashboard - CSRMS</title><link rel="stylesheet" href="/css/style.css"/></head>
+<body>
+<%- include('partials/sidebar', {page:'dashboard'}) %>
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-title">Dashboard</div>
+    <div class="topbar-right">
+      <% if(user.branch){ %><div class="branch-pill">&#128205; <%= user.branch %></div><% } %>
+      <a href="/notifications" class="notif-btn"><% if(outOfStock.length+lowStock.length>0){ %><div class="notif-dot"></div><% } %>&#128276;</a>
+    </div>
+  </header>
+  <div class="content">
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-icon" style="background:var(--blue-bg)">&#128176;</div><div class="kpi-label">Today's Sales</div><div class="kpi-value">USD$ <%= totalSalesToday %></div></div>
+      <div class="kpi-card"><div class="kpi-icon" style="background:var(--green-bg)">&#128230;</div><div class="kpi-label">Total Products</div><div class="kpi-value"><%= products.length %></div></div>
+      <div class="kpi-card"><div class="kpi-icon" style="background:var(--red-bg)">&#128679;</div><div class="kpi-label">Out of Stock</div><div class="kpi-value" style="color:var(--red)"><%= outOfStock.length %></div></div>
+      <div class="kpi-card"><div class="kpi-icon" style="background:var(--amber-bg)">&#9888;</div><div class="kpi-label">Low Stock Alerts</div><div class="kpi-value" style="color:var(--amber)"><%= lowStock.length %></div></div>
+    </div>
+
+    <% if(user.role==='director'){ %>
+    <div class="grid-3" style="margin-bottom:24px">
+      <% branches.forEach(b=>{ %>
+      <div class="kpi-card"><div class="kpi-label">&#127981; <%= b.name %></div><div style="font-size:13px;color:var(--text-2);margin-top:4px"><%= b.location %></div><div style="margin-top:8px"><span class="badge <%= b.active?'badge-green':'badge-red' %>"><%= b.active?'Active':'Inactive' %></span></div></div>
+      <% }) %>
+    </div>
+    <% } %>
+
+    <% if(outOfStock.length>0||lowStock.length>0){ %>
+    <div style="margin-bottom:24px">
+      <div class="section-title" style="margin-bottom:12px">Stock Alerts</div>
+      <% outOfStock.forEach(p=>{ %><div class="alert alert-red"><div class="alert-icon">&#128680;</div><div><div class="alert-title">Out of Stock — <%= p.name %></div><div class="alert-desc">Current stock: 0 units</div></div></div><% }) %>
+      <% lowStock.forEach(p=>{ %><div class="alert alert-amber"><div class="alert-icon">&#9888;</div><div><div class="alert-title">Low Stock — <%= p.name %></div><div class="alert-desc"><%= p.stock %> units left (reorder at <%= p.reorderLevel %>)</div></div></div><% }) %>
+    </div>
+    <% } %>
+
+    <div class="section-header"><div class="section-title">Recent Transactions</div></div>
+    <div class="table-card">
+      <table><thead><tr><th>Receipt #</th><th>Items</th><th>Total</th><th>VAT</th><th>Agent</th><th>Time</th></tr></thead>
+      <tbody>
+      <% recentSales.forEach(s=>{ %>
+      <tr>
+        <td><a href="/receipt/<%= s.id %>" style="color:var(--blue);text-decoration:none">#RCP-<%= String(s.id).padStart(4,'0') %></a></td>
+        <td><%= s.items.map(i=>i.name+' x'+i.qty).join(', ') %></td>
+        <td><strong>USD$ <%= s.total.toFixed(2) %></strong></td>
+        <td>USD$ <%= s.vat.toFixed(2) %></td>
+        <td><%= s.agentName %></td>
+        <td><%= s.time %></td>
+      </tr>
+      <% }) %>
+      </tbody></table>
+    </div>
+  </div>
+</div>
+</body></html>

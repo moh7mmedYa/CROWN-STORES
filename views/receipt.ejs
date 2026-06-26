@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Receipt - CSRMS</title><link rel="stylesheet" href="/css/style.css"/></head>
+<body>
+<%- include('partials/sidebar',{page:'sales'}) %>
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-title">Receipt</div>
+    <div class="topbar-right no-print">
+      <button class="btn btn-primary" onclick="window.print()">&#128438; Print Receipt</button>
+      <a href="/sales" class="btn btn-ghost">New Sale</a>
+    </div>
+  </header>
+  <div class="content">
+    <div class="receipt-box">
+      <div class="receipt-logo">&#128081; Crown Stores</div>
+      <div class="receipt-sub">Kampala Main Branch<br/>VAT: 300123456700003</div>
+      <hr class="receipt-divider"/>
+      <div class="receipt-row"><span>Receipt #</span><span><strong>#RCP-<%= String(sale.id).padStart(4,'0') %></strong></span></div>
+      <div class="receipt-row"><span>Date</span><span><%= sale.date %> <%= sale.time %></span></div>
+      <div class="receipt-row"><span>Cashier</span><span><%= sale.agentName %></span></div>
+      <hr class="receipt-divider"/>
+      <% sale.items.forEach(item=>{ %>
+      <div class="receipt-row">
+        <span><%= item.name %> x<%= item.qty %></span>
+        <span>USD$ <%= (item.price*item.qty).toFixed(2) %></span>
+      </div>
+      <% }) %>
+      <hr class="receipt-divider"/>
+      <div class="receipt-row"><span>Subtotal</span><span>USD$ <%= (sale.total - sale.vat).toFixed(2) %></span></div>
+      <div class="receipt-row"><span>VAT (15%)</span><span>USD$ <%= sale.vat.toFixed(2) %></span></div>
+      <div class="receipt-total"><span>Total</span><span>USD$ <%= sale.total.toFixed(2) %></span></div>
+      <hr class="receipt-divider"/>
+      <div style="text-align:center;font-size:12px;color:var(--text-3);margin-top:8px">Thank you for shopping at Crown Stores!</div>
+    </div>
+  </div>
+</div>
+</body></html>

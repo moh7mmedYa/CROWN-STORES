@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Categories - CSRMS</title><link rel="stylesheet" href="/css/style.css"/></head>
+<body>
+<%- include('partials/sidebar',{page:'categories'}) %>
+<div class="main">
+  <header class="topbar"><div class="topbar-title">Category Management</div></header>
+  <div class="content">
+    <% if(success){ %><div class="alert alert-green"><div class="alert-icon">&#10003;</div><div><div class="alert-title"><%= success %></div></div></div><% } %>
+    <% if(user.role==='manager'){ %>
+    <div class="form-card">
+      <div class="section-title" style="margin-bottom:16px">Add New Category</div>
+      <form method="POST" action="/categories/add">
+        <div class="form-grid-2">
+          <div class="form-group"><label>Category Name</label><input name="name" required placeholder="e.g. Refreshments"/></div>
+          <div class="form-group"><label>Description</label><input name="description" placeholder="Short description"/></div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:16px" type="submit">+ Add Category</button>
+      </form>
+    </div>
+    <% } %>
+    <div class="table-card">
+      <table><thead><tr><th>#</th><th>Name</th><th>Description</th><th>Status</th><% if(user.role==='manager'){ %><th>Action</th><% } %></tr></thead>
+      <tbody>
+      <% categories.forEach(c=>{ %>
+      <tr>
+        <td><%= c.id %></td><td><strong><%= c.name %></strong></td><td><%= c.description %></td>
+        <td><span class="badge <%= c.active?'badge-green':'badge-gray' %>"><%= c.active?'Active':'Inactive' %></span></td>
+        <% if(user.role==='manager'){ %>
+        <td><form method="POST" action="/categories/toggle/<%= c.id %>"><button class="btn btn-sm <%= c.active?'btn-danger':'btn-success' %>" type="submit"><%= c.active?'Deactivate':'Activate' %></button></form></td>
+        <% } %>
+      </tr>
+      <% }) %>
+      </tbody></table>
+    </div>
+  </div>
+</div>
+</body></html>

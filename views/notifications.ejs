@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Notifications - CSRMS</title><link rel="stylesheet" href="/css/style.css"/></head>
+<body>
+<%- include('partials/sidebar',{page:'notifications'}) %>
+<div class="main">
+  <header class="topbar"><div class="topbar-title">Notifications</div></header>
+  <div class="content">
+    <% if(outOfStock.length===0&&lowStock.length===0){ %>
+    <div class="alert alert-green"><div class="alert-icon">&#10003;</div><div><div class="alert-title">All good! No stock alerts at the moment.</div></div></div>
+    <% } %>
+    <% if(outOfStock.length>0){ %>
+    <div class="section-title" style="margin-bottom:12px">Out of Stock</div>
+    <% outOfStock.forEach(p=>{ %>
+    <div class="alert alert-red">
+      <div class="alert-icon">&#128680;</div>
+      <div>
+        <div class="alert-title">Out of Stock — <%= p.name %></div>
+        <div class="alert-desc">Barcode: <%= p.barcode %> | Reorder level: <%= p.reorderLevel %> units</div>
+      </div>
+      <% if(user.role==='manager'){ %><a href="/inventory" class="btn btn-primary btn-sm" style="margin-left:auto;white-space:nowrap">Restock Now</a><% } %>
+    </div>
+    <% }) %>
+    <% } %>
+    <% if(lowStock.length>0){ %>
+    <div class="section-title" style="margin-bottom:12px;margin-top:16px">Low Stock Warning</div>
+    <% lowStock.forEach(p=>{ %>
+    <div class="alert alert-amber">
+      <div class="alert-icon">&#9888;</div>
+      <div>
+        <div class="alert-title">Low Stock — <%= p.name %></div>
+        <div class="alert-desc"><%= p.stock %> units remaining (reorder at <%= p.reorderLevel %>)</div>
+      </div>
+      <% if(user.role==='manager'){ %><a href="/inventory" class="btn btn-ghost btn-sm" style="margin-left:auto;white-space:nowrap">View Inventory</a><% } %>
+    </div>
+    <% }) %>
+    <% } %>
+  </div>
+</div>
+</body></html>

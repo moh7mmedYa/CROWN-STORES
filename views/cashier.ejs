@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Cashier - CSRMS</title><link rel="stylesheet" href="/css/style.css"/></head>
+<body>
+<%- include('partials/sidebar',{page:'cashier'}) %>
+<div class="main">
+  <header class="topbar"><div class="topbar-title">Cashier Balancing</div></header>
+  <div class="content">
+    <% if(success){ %><div class="alert alert-green"><div class="alert-icon">&#10003;</div><div><div class="alert-title"><%= success %></div></div></div><% } %>
+    <div class="table-card">
+      <table><thead><tr><th>Cashier</th><th>Transactions</th><th>System Total</th><th>Cash Submitted</th><th>Variance</th><th>Status</th><% if(user.role==='manager'){ %><th>Action</th><% } %></tr></thead>
+      <tbody>
+      <% balances.forEach(b=>{ const variance=b.cashSubmitted-b.systemTotal; %>
+      <tr>
+        <td><strong><%= b.agentName %></strong></td>
+        <td><%= b.transactions %></td>
+        <td>USD$ <%= b.systemTotal.toFixed(2) %></td>
+        <td>USD$ <%= b.cashSubmitted.toFixed(2) %></td>
+        <td class="<%= variance === 0 ? 'text-green' : 'text-red' %>"><%= variance >= 0 ? '+' : '' %><%= variance.toFixed(2) %></td>
+        <td><span class="badge <%= b.approved?'badge-green':variance===0?'badge-blue':'badge-amber' %>"><%= b.approved?'Approved':variance===0?'Balanced':'Variance' %></span></td>
+        <% if(user.role==='manager'){ %>
+        <td>
+          <% if(!b.approved){ %>
+          <form method="POST" action="/cashier/approve/<%= b.id %>"><button class="btn btn-success btn-sm" type="submit">Approve</button></form>
+          <% } else { %>
+          <span style="color:var(--text-3);font-size:12px">Done</span>
+          <% } %>
+        </td>
+        <% } %>
+      </tr>
+      <% }) %>
+      </tbody></table>
+    </div>
+  </div>
+</div>
+</body></html>
