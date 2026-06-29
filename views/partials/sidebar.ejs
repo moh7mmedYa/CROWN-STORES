@@ -13,7 +13,6 @@
   <div class="sidebar-section">Management</div>
   <a href="/categories" class="nav-item <%= page==='categories'?'active':'' %>">&#128193; Categories</a>
   <a href="/products" class="nav-item <%= page==='products'?'active':'' %>">&#128230; Products</a>
-  <a href="/barcodes" class="nav-item <%= page==='barcodes'?'active':'' %>">🔖 Barcodes</a>
   <a href="/inventory" class="nav-item <%= page==='inventory'?'active':'' %>">&#127981; Inventory</a>
   <div class="sidebar-section">Finance</div>
   <a href="/cashier" class="nav-item <%= page==='cashier'?'active':'' %>">&#128179; Cashier</a>
@@ -29,5 +28,9 @@
     </div>
     <a href="/change-password" class="nav-item <%= page==='change-password'?'active':'' %>">🔑 Change Password</a>
     <a href="/logout" class="btn btn-ghost" style="width:100%;margin-top:8px;justify-content:center;display:flex">Logout</a>
+    <div class="sidebar-section">Settings</div>
+      <a href="/admin/password-requests" class="nav-item <%= page==='password-requests'?'active':'' %>">
+       🔑 Password Requests
+      </a>
   </div>
 </aside>

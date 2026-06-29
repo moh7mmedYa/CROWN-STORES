@@ -1,34 +1,155 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Reports - CSRMS</title><link rel="stylesheet" href="/css/style.css"/></head>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Reports - CSRMS</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+</head>
 <body>
 <%- include('partials/sidebar',{page:'reports'}) %>
 <div class="main">
-  <header class="topbar"><div class="topbar-title">Reports & Analytics</div><div class="topbar-right no-print"><button class="btn btn-gold" onclick="window.print()">Export PDF</button></div></header>
+  <header class="topbar">
+    <div class="topbar-title">Reports & Analytics</div>
+    <div class="topbar-right no-print">
+      <button class="btn btn-gold" onclick="window.print()">⬇ Export PDF</button>
+    </div>
+  </header>
   <div class="content">
+
+    <!-- ═══ SUMMARY STATS ═══ -->
     <div class="grid-3">
-      <div class="report-stat"><div class="report-stat-value">USD$ <%= totalSales %></div><div class="report-stat-label">Total Sales</div></div>
-      <div class="report-stat"><div class="report-stat-value"><%= totalTransactions %></div><div class="report-stat-label">Total Transactions</div></div>
-      <div class="report-stat"><div class="report-stat-value">USD$ <%= avgBasket %></div><div class="report-stat-label">Avg. Basket Size</div></div>
+      <div class="report-stat">
+        <div class="report-stat-value">$ <%= totalSales %></div>
+        <div class="report-stat-label">Total Sales</div>
+      </div>
+      <div class="report-stat">
+        <div class="report-stat-value"><%= totalTransactions %></div>
+        <div class="report-stat-label">Total Transactions</div>
+      </div>
+      <div class="report-stat">
+        <div class="report-stat-value">$ <%= avgBasket %></div>
+        <div class="report-stat-label">Avg. Basket Size</div>
+      </div>
     </div>
 
+    <!-- ═══ TOP SELLING PRODUCTS ═══ -->
     <div class="section-header"><div class="section-title">Top Selling Products</div></div>
     <div class="table-card">
-      <table><thead><tr><th>Rank</th><th>Product</th><th>Units Sold</th><th>Revenue</th></tr></thead>
-      <tbody>
-      <% topProducts.forEach((p,i)=>{ %>
-      <tr><td><%= i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1 %></td><td><strong><%= p.name %></strong></td><td><%= p.units %></td><td>USD$ <%= p.revenue.toFixed(2) %></td></tr>
-      <% }) %>
-      </tbody></table>
+      <table>
+        <thead><tr><th>Rank</th><th>Product</th><th>Units Sold</th><th>Revenue</th></tr></thead>
+        <tbody>
+        <% if(topProducts.length===0) { %>
+        <tr><td colspan="4" style="text-align:center;color:var(--text-3);padding:24px">No sales recorded yet</td></tr>
+        <% } %>
+        <% topProducts.forEach((p,i)=>{ %>
+        <tr>
+          <td><%= i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1 %></td>
+          <td><strong><%= p.name %></strong></td>
+          <td><%= p.units %></td>
+          <td>$ <%= p.revenue.toFixed(2) %></td>
+        </tr>
+        <% }) %>
+        </tbody>
+      </table>
     </div>
 
+    <!-- ═══ INVENTORY REPORT ═══ -->
+    <div class="section-header"><div class="section-title">Inventory Report</div></div>
+    <div class="table-card">
+      <table>
+        <thead><tr><th>Product</th><th>Stock</th><th>Reorder At</th><th>Value (Cost)</th><th>Status</th></tr></thead>
+        <tbody>
+        <% if(inventoryReport.length===0) { %>
+        <tr><td colspan="5" style="text-align:center;color:var(--text-3);padding:24px">No products found</td></tr>
+        <% } %>
+        <% inventoryReport.forEach(p=>{ %>
+        <tr>
+          <td><strong><%= p.name %></strong></td>
+          <td><%= p.stock %></td>
+          <td><%= p.reorderLevel %></td>
+          <td>$ <%= (p.stock * p.costPrice).toFixed(2) %></td>
+          <td>
+            <% if(p.stock===0) { %>
+              <span class="badge badge-red">Out of Stock</span>
+            <% } else if(p.stock<=p.reorderLevel) { %>
+              <span class="badge badge-amber">Low Stock</span>
+            <% } else { %>
+              <span class="badge badge-green">In Stock</span>
+            <% } %>
+          </td>
+        </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ═══ PROCUREMENT REPORT ═══ -->
+    <div class="section-header"><div class="section-title">Procurement Report</div></div>
+    <div class="table-card">
+      <table>
+        <thead><tr><th>Product</th><th>Supplier</th><th>Qty Received</th><th>Cost</th><th>Date</th></tr></thead>
+        <tbody>
+        <% if(procurementReport.length===0) { %>
+        <tr><td colspan="5" style="text-align:center;color:var(--text-3);padding:24px">No procurements recorded yet</td></tr>
+        <% } %>
+        <% procurementReport.forEach(pr=>{ %>
+        <tr>
+          <td><strong><%= pr.productId ? pr.productId.name : 'N/A' %></strong></td>
+          <td><%= pr.supplier %></td>
+          <td><%= pr.quantity %></td>
+          <td>$ <%= pr.cost.toFixed(2) %></td>
+          <td><%= new Date(pr.createdAt).toLocaleDateString() %></td>
+        </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ═══ CASHIER BALANCING REPORT ═══ -->
+    <div class="section-header"><div class="section-title">Cashier Balancing Report</div></div>
+    <div class="table-card">
+      <table>
+        <thead><tr><th>Agent</th><th>Transactions</th><th>System Total</th><th>Variance</th></tr></thead>
+        <tbody>
+        <% if(cashierReport.length===0) { %>
+        <tr><td colspan="4" style="text-align:center;color:var(--text-3);padding:24px">No cashier data yet</td></tr>
+        <% } %>
+        <% cashierReport.forEach(c=>{ %>
+        <tr>
+          <td><strong><%= c.agentName %></strong></td>
+          <td><%= c.transactions %></td>
+          <td>$ <%= c.total.toFixed(2) %></td>
+          <td style="font-weight:600;color:var(--green)">$ 0.00</td>
+        </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ═══ RECENT SALES ═══ -->
     <div class="section-header"><div class="section-title">Recent Sales</div></div>
     <div class="table-card">
-      <table><thead><tr><th>Receipt #</th><th>Items</th><th>VAT</th><th>Total</th><th>Agent</th><th>Date</th></tr></thead>
-      <tbody>
-      <% sales.forEach(s=>{ %>
-      <tr><td>#RCP-<%= String(s.id).padStart(4,'0') %></td><td><%= s.items.map(i=>i.name+' x'+i.qty).join(', ') %></td><td>USD$ <%= s.vat.toFixed(2) %></td><td><strong>USD$ <%= s.total.toFixed(2) %></strong></td><td><%= s.agentName %></td><td><%= s.date %></td></tr>
-      <% }) %>
-      </tbody></table>
+      <table>
+        <thead><tr><th>Receipt #</th><th>Items</th><th>VAT</th><th>Total</th><th>Agent</th><th>Date</th></tr></thead>
+        <tbody>
+        <% if(sales.length===0) { %>
+        <tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:24px">No sales recorded yet</td></tr>
+        <% } %>
+        <% sales.forEach(s=>{ %>
+        <tr>
+          <td><a href="/receipt/<%= s._id %>" style="color:var(--blue);text-decoration:none">#RCP-<%= s._id.toString().slice(-5).toUpperCase() %></a></td>
+          <td><%= s.items.map(i=>i.name+' x'+i.qty).join(', ') %></td>
+          <td>$ <%= s.vat.toFixed(2) %></td>
+          <td><strong>$ <%= s.total.toFixed(2) %></strong></td>
+          <td><%= s.agentName %></td>
+          <td><%= new Date(s.createdAt).toLocaleDateString() %></td>
+        </tr>
+        <% }) %>
+        </tbody>
+      </table>
     </div>
+
   </div>
 </div>
-</body></html>
+</body>
+</html>

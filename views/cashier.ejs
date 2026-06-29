@@ -8,25 +8,29 @@
     <div class="table-card">
       <table><thead><tr><th>Cashier</th><th>Transactions</th><th>System Total</th><th>Cash Submitted</th><th>Variance</th><th>Status</th><% if(user.role==='manager'){ %><th>Action</th><% } %></tr></thead>
       <tbody>
-      <% balances.forEach(b=>{ const variance=b.cashSubmitted-b.systemTotal; %>
-      <tr>
-        <td><strong><%= b.agentName %></strong></td>
-        <td><%= b.transactions %></td>
-        <td>USD$ <%= b.systemTotal.toFixed(2) %></td>
-        <td>USD$ <%= b.cashSubmitted.toFixed(2) %></td>
-        <td class="<%= variance === 0 ? 'text-green' : 'text-red' %>"><%= variance >= 0 ? '+' : '' %><%= variance.toFixed(2) %></td>
-        <td><span class="badge <%= b.approved?'badge-green':variance===0?'badge-blue':'badge-amber' %>"><%= b.approved?'Approved':variance===0?'Balanced':'Variance' %></span></td>
-        <% if(user.role==='manager'){ %>
-        <td>
-          <% if(!b.approved){ %>
-          <form method="POST" action="/cashier/approve/<%= b.id %>"><button class="btn btn-success btn-sm" type="submit">Approve</button></form>
-          <% } else { %>
-          <span style="color:var(--text-3);font-size:12px">Done</span>
-          <% } %>
-        </td>
-        <% } %>
-      </tr>
-      <% }) %>
+      <% balances.forEach(b => {
+         const variance = b.cashSubmitted - b.systemTotal;
+      %>
+<tr>
+  <td><strong><%= b.agentName %></strong></td>
+  <td><%= b.transactions %></td>
+  <td>$ <%= b.systemTotal.toFixed(2) %></td>
+  <td>$ <%= b.cashSubmitted.toFixed(2) %></td>
+  <td class="<%= variance === 0 ? 'text-green' : 'text-red' %>"></td>
+    <%= variance >= 0 ? '+' : '' %><%= variance.toFixed(2) %>
+  </td>
+  <td><span class="badge <%= b.approved?'badge-green':variance===0?'badge-blue':'badge-amber' %>">
+    <%= b.approved?'Approved':variance===0?'Balanced':'Variance' %>
+  </span></td>
+  <% if(user.role==='manager'){ %>
+  <td>
+    <form method="POST" action="/cashier/approve/<%= b.agentId %>">
+      <button class="btn btn-success btn-sm" type="submit">Approve</button>
+    </form>
+  </td>
+  <% } %>
+</tr>
+<% }) %>
       </tbody></table>
     </div>
   </div>

@@ -7,10 +7,9 @@ const Category = require('./models/Category');
 const Product = require('./models/Product');
 const Procurement = require('./models/Procurement');
 const Sale = require('./models/Sale');
-//chatcode
 const StockAdjustment = require('./models/StockAdjustment');
+const PasswordRequest = require('./models/PasswordRequest');
 
-//geminaicode
 // Middleware to inject branch filters into database queries dynamically
 function branchFilter(req, res, next) {
   if (!req.session.user) return res.redirect('/login');
@@ -78,24 +77,42 @@ app.get('/dashboard', requireLogin, async (req, res) => {
   const outOfStock = products.filter(p => p.stock === 0);
   const todaySales = sales.filter(s => s.createdAt.toISOString().split('T')[0] === today);
   const totalSalesToday = todaySales.reduce((sum, s) => sum + s.total, 0);
+  const totalSalesAll = sales.reduce((sum, s) => sum + s.total, 0);
+  const totalInventoryValue = products.reduce((sum, p) => sum + p.stock * p.costPrice, 0);
   const recentSales = sales.slice(-5).reverse();
 
-  // Total inventory value
-  const totalInventoryValue = products.reduce((sum, p) => sum + (p.stock * p.costPrice), 0);
+  // Cashier summary
+  const cashierMap = {};
+  sales.forEach(s => {
+    const id = s.agentId?.toString() || 'unknown';
+    if (!cashierMap[id]) cashierMap[id] = { agentName: s.agentName || 'Unknown', transactions: 0, total: 0 };
+    cashierMap[id].transactions++;
+    cashierMap[id].total += s.total;
+  });
+  const cashierSummary = Object.values(cashierMap);
 
-  // Total sales overall
-  const totalSalesAll = sales.reduce((sum, s) => sum + s.total, 0);
+  // Top products
+  const productSales = {};
+  sales.forEach(s => s.items.forEach(i => {
+    if (!productSales[i.productId]) productSales[i.productId] = { name: i.name, units: 0, revenue: 0 };
+    productSales[i.productId].units += i.qty;
+    productSales[i.productId].revenue += i.qty * i.price;
+  }));
+  const topProducts = Object.values(productSales).sort((a, b) => b.revenue - a.revenue).slice(0, 5);
+
+  // Sales agent specific
+  const myTodaySales = todaySales.filter(s => s.agentId?.toString() === req.session.user._id?.toString());
+  const myTransactionsToday = myTodaySales.length;
+  const productsAvailable = products.filter(p => p.active && p.stock > 0).length;
 
   res.render('dashboard', {
     user: req.session.user,
     totalSalesToday: totalSalesToday.toFixed(2),
     totalSalesAll: totalSalesAll.toFixed(2),
     totalInventoryValue: totalInventoryValue.toFixed(2),
-    lowStock,
-    outOfStock,
-    recentSales,
-    products,
-    procurements,
+    lowStock, outOfStock, recentSales, products, procurements,
+    cashierSummary, topProducts,
+    myTransactionsToday, productsAvailable,
     branches: []
   });
 });
@@ -116,7 +133,7 @@ app.post('/categories/toggle/:id', requireRole('manager'), async (req, res) => {
   res.redirect('/categories');
 });
 
-//chatcode
+
 app.post('/categories/edit/:id',
 requireRole('manager'),
 async (req, res) => {
@@ -142,7 +159,7 @@ app.get('/products', requireLogin, requireRole('manager', 'director'), async (re
   const categories = await Category.find({ active: true });
   res.render('products', { user: req.session.user, products, categories, success: req.query.success || null });
 });
-//geminaicode
+
 // PRODUCTS - ADD NEW (Strict Manual Barcode & Branch Isolation)
 app.post('/products/add', requireRole('manager'), async (req, res) => {
   let { name, categoryId, costPrice, sellPrice, reorderLevel, barcode } = req.body;
@@ -188,7 +205,7 @@ app.post('/products/price/:id', requireRole('manager'), async (req, res) => {
   res.redirect('/products?success=Price updated successfully');
 });
 
-//chatcode
+
 
 app.post('/products/edit/:id', requireRole('manager'), async (req, res) => {
 
@@ -229,7 +246,7 @@ app.post('/inventory/procure', requireRole('manager'), async (req, res) => {
 });
 
 
-//chatcode
+
 app.post('/inventory/adjust',
 requireRole('manager'),
 async (req, res) => {
@@ -294,7 +311,7 @@ app.post('/sales/remove/:productId', requireRole('salesAgent', 'manager'), (req,
 });
 app.post('/sales/checkout', requireRole('salesAgent', 'manager'), async (req, res) => {
   const cart = req.session.cart || [];
-  //chatcode
+  
   const { paymentMethod } = req.body;
   if (!cart.length) return res.redirect('/sales?error=Cart is empty');
   const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
@@ -304,7 +321,7 @@ app.post('/sales/checkout', requireRole('salesAgent', 'manager'), async (req, re
     const p = await Product.findById(item.productId);
     if (p) { p.stock -= item.qty; await p.save(); }
   }
-  //chatcode
+  
   const sale = await Sale.create({
 
   agentId: req.session.user._id,
@@ -337,20 +354,19 @@ app.get('/receipt/:id', requireLogin, async (req, res) => {
 
 // CASHIER
 app.get('/cashier', requireLogin, requireRole('manager', 'director'), async (req, res) => {
-  const sales = await Sale.find().populate('agentId');
+  const sales = await Sale.find();
   const agentMap = {};
   sales.forEach(s => {
-    const id = s.agentId?.toString() || 'unknown';
-    const name = s.agentName || 'Unknown';
-     if (!agentMap[id]) {agentMap[id] = {
-    id: id,
-    agentName: name,
-    transactions: 0,
-    systemTotal: 0,
-    cashSubmitted: 0,
-    approved: false
-  };
-}
+    const id = s.agentId ? s.agentId.toString() : null;
+    if (!id) return;
+    if (!agentMap[id]) agentMap[id] = {
+      agentId: id,
+      agentName: s.agentName || 'Unknown',
+      transactions: 0,
+      systemTotal: 0,
+      cashSubmitted: 0,
+      approved: false
+    };
     agentMap[id].transactions++;
     agentMap[id].systemTotal += s.total;
     agentMap[id].cashSubmitted += s.total;
@@ -358,14 +374,15 @@ app.get('/cashier', requireLogin, requireRole('manager', 'director'), async (req
   const balances = Object.values(agentMap);
   res.render('cashier', { user: req.session.user, balances, success: req.query.success || null });
 });
+
 //approve
 app.post('/cashier/approve/:agentId', requireRole('manager'), async (req, res) => {
-  res.redirect('/cashier?success=Balance approved for agent');
+  res.redirect('/cashier?success=Balance approved successfully');
 });
 
 
 
-//geminaicode
+
 // CASHIER - SUBMIT AND APPROVE DAILY BALANCING
 app.post('/cashier/balance/:agentId', requireRole('manager'), async (req, res) => {
   const { agentId } = req.params;
@@ -387,48 +404,44 @@ app.post('/cashier/balance/:agentId', requireRole('manager'), async (req, res) =
 
 
 // REPORTS
-//geminaicode
-app.get('/reports', requireLogin, requireRole('manager', 'director'), branchFilter, async (req, res) => {
-  try {
-    // Injecting req.branchQuery strictly scopes database retrieval based on the logged-in user
-    const sales = await Sale.find(req.branchQuery);
-    
-    // Calculate high-level summary metrics
-    const totalSales = sales.reduce((s, sale) => s + sale.total, 0);
-    const totalTransactions = sales.length;
-    const avgBasket = totalTransactions > 0 ? (totalSales / totalTransactions).toFixed(2) : 0;
-    
-    // Setup container for company-wide director rankings if user matches
-    let branchRankings = null;
-    if (req.session.user.role === 'director') {
-       branchRankings = []; // Target array for calculating multi-branch statistics
-    }
+app.get('/reports', requireLogin, requireRole('manager', 'director'), async (req, res) => {
+  const sales = await Sale.find();
+  const products = await Product.find();
+  const procurements = await Procurement.find().populate('productId');
+  const totalSales = sales.reduce((s, sale) => s + sale.total, 0);
+  const totalTransactions = sales.length;
+  const avgBasket = totalTransactions > 0 ? (totalSales / totalTransactions).toFixed(2) : '0.00';
 
-    // Process product metrics safely from sales items
-    const productSales = {};
-    sales.forEach(s => s.items.forEach(i => {
-      if (!productSales[i.productId]) productSales[i.productId] = { name: i.name, units: 0, revenue: 0 };
-      productSales[i.productId].units += i.qty;
-      productSales[i.productId].revenue += i.qty * i.price;
-    }));
-    
-    // Sort and grab top 5 products by revenue
-    const topProducts = Object.values(productSales).sort((a, b) => b.revenue - a.revenue).slice(0, 5);
-    
-    // Render view passing all mandatory parameters safely
-    res.render('reports', { 
-      user: req.session.user, 
-      totalSales: totalSales.toFixed(2), 
-      totalTransactions, 
-      avgBasket, 
-      topProducts, 
-      branchRankings,
-      sales: sales.slice(-10).reverse() 
-    });
-  } catch (error) {
-    res.redirect('/dashboard?error=Failed to generate metrics.');
-  }
+  const productSales = {};
+  sales.forEach(s => s.items.forEach(i => {
+    if (!productSales[i.productId]) productSales[i.productId] = { name: i.name, units: 0, revenue: 0 };
+    productSales[i.productId].units += i.qty;
+    productSales[i.productId].revenue += i.qty * i.price;
+  }));
+  const topProducts = Object.values(productSales).sort((a, b) => b.revenue - a.revenue).slice(0, 5);
+
+  const cashierMap = {};
+  sales.forEach(s => {
+    const id = s.agentId?.toString() || 'unknown';
+    if (!cashierMap[id]) cashierMap[id] = { agentName: s.agentName || 'Unknown', transactions: 0, total: 0 };
+    cashierMap[id].transactions++;
+    cashierMap[id].total += s.total;
+  });
+  const cashierReport = Object.values(cashierMap);
+
+  res.render('reports', {
+    user: req.session.user,
+    totalSales: totalSales.toFixed(2),
+    totalTransactions,
+    avgBasket,
+    topProducts,
+    inventoryReport: products,
+    procurementReport: procurements,
+    cashierReport,
+    sales: sales.slice(-10).reverse()
+  });
 });
+
 
 // NOTIFICATIONS
 app.get('/notifications', requireLogin, async (req, res) => {
@@ -457,8 +470,45 @@ app.post('/change-password', requireLogin, async (req, res) => {
   }
 
   user.password = newPassword;
-  await user.save(); // bcrypt يشتغل تلقائياً هنا
+  await user.save(); 
   res.render('change-password', { user: req.session.user, error: null, success: 'Password changed successfully' });
+});
+
+// FORGOT PASSWORD
+app.get('/forgot-password', (req, res) => {
+  res.render('forgot-password', { success: null, error: null });
+});
+
+app.post('/forgot-password', async (req, res) => {
+  const { username, message } = req.body;
+  const user = await User.findOne({ username });
+  if (!user) return res.render('forgot-password', { error: 'Username not found', success: null });
+  
+  // Save request in session temporarily
+  await PasswordRequest.create({ username, message, status: 'pending' });
+  res.render('forgot-password', { success: 'Request sent! Contact your administrator.', error: null });
+});
+
+// ADMIN — VIEW PASSWORD REQUESTS
+app.get('/admin/password-requests', requireLogin, requireRole('manager', 'director'), async (req, res) => {
+  const requests = await PasswordRequest.find({ status: 'pending' }).sort({ createdAt: -1 });
+  res.render('password-requests', { user: req.session.user, requests, success: req.query.success || null });
+});
+
+// ADMIN — RESET PASSWORD
+app.post('/admin/reset-password/:id', requireRole('manager', 'director'), async (req, res) => {
+  const request = await PasswordRequest.findById(req.params.id);
+  if (!request) return res.redirect('/admin/password-requests');
+  
+  const user = await User.findOne({ username: request.username });
+  if (user) {
+    user.password = req.body.newPassword;
+    await user.save(); 
+  }
+  
+  request.status = 'resolved';
+  await request.save();
+  res.redirect('/admin/password-requests?success=Password reset successfully');
 });
 
 app.listen(3000, () => console.log('CSRMS running at http://localhost:3000'));

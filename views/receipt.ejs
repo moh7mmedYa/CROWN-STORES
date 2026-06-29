@@ -15,7 +15,10 @@
       <div class="receipt-sub">Kampala Main Branch<br/>VAT: 300123456700003</div>
       <hr class="receipt-divider"/>
       <div class="receipt-row"><span>Receipt #</span><span><strong>#RCP-<%= String(sale.id).padStart(4,'0') %></strong></span></div>
-      <div class="receipt-row"><span>Date</span><span><%= sale.date %> <%= sale.time %></span></div>
+      <div class="receipt-row">
+         <span>Date</span>
+         <span><%= new Date(sale.createdAt).toLocaleDateString() %> <%= new Date(sale.createdAt).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) %></span>
+      </div>
       <div class="receipt-row"><span>Cashier</span><span><%= sale.agentName %></span></div>
       <hr class="receipt-divider"/>
       <% sale.items.forEach(item=>{ %>

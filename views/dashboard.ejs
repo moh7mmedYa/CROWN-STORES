@@ -1,55 +1,260 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Dashboard - CSRMS</title><link rel="stylesheet" href="/css/style.css"/></head>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Dashboard - CSRMS</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+</head>
 <body>
 <%- include('partials/sidebar', {page:'dashboard'}) %>
 <div class="main">
   <header class="topbar">
-    <div class="topbar-title">Dashboard</div>
+    <div class="topbar-title">
+      <% if(user.role==='director') { %>Director Dashboard
+      <% } else if(user.role==='manager') { %>Manager Dashboard
+      <% } else { %>Sales Agent Dashboard
+      <% } %>
+    </div>
     <div class="topbar-right">
-      <% if(user.branch){ %><div class="branch-pill">&#128205; <%= user.branch %></div><% } %>
-      <a href="/notifications" class="notif-btn"><% if(outOfStock.length+lowStock.length>0){ %><div class="notif-dot"></div><% } %>&#128276;</a>
+      <% if(user.branch){ %><div class="branch-pill">📍 <%= user.branch %></div><% } %>
+      <a href="/notifications" class="notif-btn">
+        <% if(outOfStock.length+lowStock.length>0){ %><div class="notif-dot"></div><% } %>🔔
+      </a>
     </div>
   </header>
+
   <div class="content">
 
-    <div class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-icon" style="background:var(--blue-bg)">&#128176;</div><div class="kpi-label">Today's Sales</div><div class="kpi-value">USD$ <%= totalSalesToday %></div></div>
-      <div class="kpi-card"><div class="kpi-icon" style="background:var(--green-bg)">&#128230;</div><div class="kpi-label">Total Products</div><div class="kpi-value"><%= products.length %></div></div>
-      <div class="kpi-card"><div class="kpi-icon" style="background:var(--red-bg)">&#128679;</div><div class="kpi-label">Out of Stock</div><div class="kpi-value" style="color:var(--red)"><%= outOfStock.length %></div></div>
-      <div class="kpi-card"><div class="kpi-icon" style="background:var(--amber-bg)">&#9888;</div><div class="kpi-label">Low Stock Alerts</div><div class="kpi-value" style="color:var(--amber)"><%= lowStock.length %></div></div>
-    </div>
+    <!-- ═══ DIRECTOR DASHBOARD ═══ -->
+    <% if(user.role==='director') { %>
 
-    <% if(user.role==='director'){ %>
-    <div class="grid-3" style="margin-bottom:24px">
-      <% branches.forEach(b=>{ %>
-      <div class="kpi-card"><div class="kpi-label">&#127981; <%= b.name %></div><div style="font-size:13px;color:var(--text-2);margin-top:4px"><%= b.location %></div><div style="margin-top:8px"><span class="badge <%= b.active?'badge-green':'badge-red' %>"><%= b.active?'Active':'Inactive' %></span></div></div>
-      <% }) %>
-    </div>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--blue-bg)">💰</div>
+          <div class="kpi-label">Total Company Sales</div>
+          <div class="kpi-value">$ <%= totalSalesAll %></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--green-bg)">📦</div>
+          <div class="kpi-label">Total Inventory Value</div>
+          <div class="kpi-value">$ <%= totalInventoryValue %></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--amber-bg)">🏪</div>
+          <div class="kpi-label">Total Products</div>
+          <div class="kpi-value"><%= products.length %></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--red-bg)">🚨</div>
+          <div class="kpi-label">Out of Stock</div>
+          <div class="kpi-value" style="color:var(--red)"><%= outOfStock.length %></div>
+        </div>
+      </div>
+
+      <!-- Procurement Summary -->
+      <div class="section-header"><div class="section-title">Recent Procurements</div></div>
+      <div class="table-card" style="margin-bottom:24px">
+        <table>
+          <thead><tr><th>Product</th><th>Supplier</th><th>Qty</th><th>Cost</th><th>Date</th></tr></thead>
+          <tbody>
+          <% if(procurements.length===0) { %>
+          <tr><td colspan="5" style="text-align:center;color:var(--text-3);padding:24px">No procurements recorded yet</td></tr>
+          <% } %>
+          <% procurements.slice(-5).reverse().forEach(pr=>{ %>
+          <tr>
+            <td><%= pr.productId ? pr.productId.name : 'N/A' %></td>
+            <td><%= pr.supplier %></td>
+            <td><%= pr.quantity %></td>
+            <td>$ <%= pr.cost.toFixed(2) %></td>
+            <td><%= new Date(pr.createdAt).toLocaleDateString() %></td>
+          </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Top Selling Products -->
+      <div class="section-header"><div class="section-title">Top Selling Products</div></div>
+      <div class="table-card" style="margin-bottom:24px">
+        <table>
+          <thead><tr><th>Rank</th><th>Product</th><th>Units Sold</th><th>Revenue</th></tr></thead>
+          <tbody>
+          <% if(topProducts.length===0) { %>
+          <tr><td colspan="4" style="text-align:center;color:var(--text-3);padding:24px">No sales recorded yet</td></tr>
+          <% } %>
+          <% topProducts.forEach((p,i)=>{ %>
+          <tr>
+            <td><%= i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1 %></td>
+            <td><strong><%= p.name %></strong></td>
+            <td><%= p.units %></td>
+            <td>$ <%= p.revenue.toFixed(2) %></td>
+          </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+    <!-- ═══ MANAGER DASHBOARD ═══ -->
+    <% } else if(user.role==='manager') { %>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--blue-bg)">💰</div>
+          <div class="kpi-label">Today's Sales</div>
+          <div class="kpi-value">$ <%= totalSalesToday %></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--green-bg)">📦</div>
+          <div class="kpi-label">Total Products</div>
+          <div class="kpi-value"><%= products.length %></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--red-bg)">🚨</div>
+          <div class="kpi-label">Out of Stock</div>
+          <div class="kpi-value" style="color:var(--red)"><%= outOfStock.length %></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--amber-bg)">⚠️</div>
+          <div class="kpi-label">Low Stock Alerts</div>
+          <div class="kpi-value" style="color:var(--amber)"><%= lowStock.length %></div>
+        </div>
+      </div>
+
+      <!-- Stock Alerts -->
+      <% if(outOfStock.length>0||lowStock.length>0){ %>
+      <div style="margin-bottom:24px">
+        <div class="section-title" style="margin-bottom:12px">Stock Alerts</div>
+        <% outOfStock.forEach(p=>{ %>
+        <div class="alert alert-red"><div class="alert-icon">🚨</div><div><div class="alert-title">Out of Stock — <%= p.name %></div><div class="alert-desc">Current stock: 0 units</div></div></div>
+        <% }) %>
+        <% lowStock.forEach(p=>{ %>
+        <div class="alert alert-amber"><div class="alert-icon">⚠️</div><div><div class="alert-title">Low Stock — <%= p.name %></div><div class="alert-desc"><%= p.stock %> units left (reorder at <%= p.reorderLevel %>)</div></div></div>
+        <% }) %>
+      </div>
+      <% } %>
+
+      <!-- Recent Procurements -->
+      <div class="section-header"><div class="section-title">Recent Procurements</div></div>
+      <div class="table-card" style="margin-bottom:24px">
+        <table>
+          <thead><tr><th>Product</th><th>Supplier</th><th>Qty</th><th>Cost</th><th>Date</th></tr></thead>
+          <tbody>
+          <% if(procurements.length===0) { %>
+          <tr><td colspan="5" style="text-align:center;color:var(--text-3);padding:24px">No procurements yet</td></tr>
+          <% } %>
+          <% procurements.slice(-3).reverse().forEach(pr=>{ %>
+          <tr>
+            <td><%= pr.productId ? pr.productId.name : 'N/A' %></td>
+            <td><%= pr.supplier %></td>
+            <td><%= pr.quantity %></td>
+            <td>$ <%= pr.cost.toFixed(2) %></td>
+            <td><%= new Date(pr.createdAt).toLocaleDateString() %></td>
+          </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Cashier Sales Summary -->
+      <div class="section-header"><div class="section-title">Cashier Sales Summary</div></div>
+      <div class="table-card" style="margin-bottom:24px">
+        <table>
+          <thead><tr><th>Agent</th><th>Transactions</th><th>Total Sales</th></tr></thead>
+          <tbody>
+          <% if(cashierSummary.length===0) { %>
+          <tr><td colspan="3" style="text-align:center;color:var(--text-3);padding:24px">No sales recorded yet</td></tr>
+          <% } %>
+          <% cashierSummary.forEach(c=>{ %>
+          <tr>
+            <td><strong><%= c.agentName %></strong></td>
+            <td><%= c.transactions %></td>
+            <td>$ <%= c.total.toFixed(2) %></td>
+          </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Recent Transactions -->
+      <div class="section-header"><div class="section-title">Recent Transactions</div></div>
+      <div class="table-card">
+        <table>
+          <thead><tr><th>Receipt #</th><th>Items</th><th>Total</th><th>VAT</th><th>Agent</th><th>Date</th></tr></thead>
+          <tbody>
+          <% if(recentSales.length===0) { %>
+          <tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:24px">No transactions yet</td></tr>
+          <% } %>
+          <% recentSales.forEach(s=>{ %>
+          <tr>
+            <td><a href="/receipt/<%= s._id %>" style="color:var(--blue);text-decoration:none">#RCP-<%= s._id.toString().slice(-5).toUpperCase() %></a></td>
+            <td><%= s.items.map(i=>i.name+' x'+i.qty).join(', ') %></td>
+            <td><strong>$ <%= s.total.toFixed(2) %></strong></td>
+            <td>$ <%= s.vat.toFixed(2) %></td>
+            <td><%= s.agentName %></td>
+            <td><%= new Date(s.createdAt).toLocaleDateString() %></td>
+          </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+    <!-- ═══ SALES AGENT DASHBOARD ═══ -->
+    <% } else { %>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--blue-bg)">💰</div>
+          <div class="kpi-label">My Sales Today</div>
+          <div class="kpi-value">$ <%= totalSalesToday %></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--green-bg)">🧾</div>
+          <div class="kpi-label">My Transactions Today</div>
+          <div class="kpi-value"><%= myTransactionsToday %></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--amber-bg)">📦</div>
+          <div class="kpi-label">Products Available</div>
+          <div class="kpi-value"><%= productsAvailable %></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:var(--red-bg)">🚨</div>
+          <div class="kpi-label">Out of Stock</div>
+          <div class="kpi-value" style="color:var(--red)"><%= outOfStock.length %></div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Quick Actions</div>
+      </div>
+      <div style="display:flex;gap:12px;margin-bottom:24px">
+        <a href="/sales" class="btn btn-primary" style="padding:12px 24px;font-size:15px">🛒 New Sale</a>
+        <a href="/notifications" class="btn btn-ghost" style="padding:12px 24px;font-size:15px">🔔 View Alerts</a>
+      </div>
+
+      <!-- My Recent Transactions -->
+      <div class="section-header"><div class="section-title">My Recent Transactions</div></div>
+      <div class="table-card">
+        <table>
+          <thead><tr><th>Receipt #</th><th>Items</th><th>Total</th><th>Date</th></tr></thead>
+          <tbody>
+          <% if(recentSales.length===0) { %>
+          <tr><td colspan="4" style="text-align:center;color:var(--text-3);padding:24px">No transactions yet — start a new sale!</td></tr>
+          <% } %>
+          <% recentSales.forEach(s=>{ %>
+          <tr>
+            <td><a href="/receipt/<%= s._id %>" style="color:var(--blue);text-decoration:none">#RCP-<%= s._id.toString().slice(-5).toUpperCase() %></a></td>
+            <td><%= s.items.map(i=>i.name+' x'+i.qty).join(', ') %></td>
+            <td><strong>$ <%= s.total.toFixed(2) %></strong></td>
+            <td><%= new Date(s.createdAt).toLocaleDateString() %></td>
+          </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+
     <% } %>
-
-    <% if(outOfStock.length>0||lowStock.length>0){ %>
-    <div style="margin-bottom:24px">
-      <div class="section-title" style="margin-bottom:12px">Stock Alerts</div>
-      <% outOfStock.forEach(p=>{ %><div class="alert alert-red"><div class="alert-icon">&#128680;</div><div><div class="alert-title">Out of Stock — <%= p.name %></div><div class="alert-desc">Current stock: 0 units</div></div></div><% }) %>
-      <% lowStock.forEach(p=>{ %><div class="alert alert-amber"><div class="alert-icon">&#9888;</div><div><div class="alert-title">Low Stock — <%= p.name %></div><div class="alert-desc"><%= p.stock %> units left (reorder at <%= p.reorderLevel %>)</div></div></div><% }) %>
-    </div>
-    <% } %>
-
-    <div class="section-header"><div class="section-title">Recent Transactions</div></div>
-    <div class="table-card">
-      <table><thead><tr><th>Receipt #</th><th>Items</th><th>Total</th><th>VAT</th><th>Agent</th><th>Time</th></tr></thead>
-      <tbody>
-      <% recentSales.forEach(s=>{ %>
-      <tr>
-        <td><a href="/receipt/<%= s.id %>" style="color:var(--blue);text-decoration:none">#RCP-<%= String(s.id).padStart(4,'0') %></a></td>
-        <td><%= s.items.map(i=>i.name+' x'+i.qty).join(', ') %></td>
-        <td><strong>USD$ <%= s.total.toFixed(2) %></strong></td>
-        <td>USD$ <%= s.vat.toFixed(2) %></td>
-        <td><%= s.agentName %></td>
-        <td><%= s.time %></td>
-      </tr>
-      <% }) %>
-      </tbody></table>
-    </div>
   </div>
 </div>
-</body></html>
+</body>
+</html>
